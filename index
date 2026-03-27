@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Unfiltered Roma | Street Guide</title>
+    <style>
+        :root { --gold: #D4AF37; --dark: #121212; }
+        body { font-family: 'Helvetica Neue', sans-serif; background: var(--dark); color: white; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+        #status-bar { position: fixed; top: 0; width: 100%; padding: 10px; background: rgba(0,0,0,0.8); font-size: 12px; text-align: center; color: #666; border-bottom: 1px solid #333; }
+        .main-container { padding: 20px; text-align: center; transition: all 0.5s ease; }
+        h1 { font-size: 1.5rem; letter-spacing: 2px; color: var(--gold); margin-bottom: 5px; }
+        .logo-sub { font-size: 0.7rem; text-transform: uppercase; color: #888; margin-bottom: 30px; }
+        #card { background: #1e1e1e; border: 1px solid var(--gold); border-radius: 20px; padding: 25px; max-width: 300px; display: none; transform: translateY(20px); animation: slideUp 0.5s forwards; }
+        @keyframes slideUp { to { transform: translateY(0); opacity: 1; } }
+        h2 { margin: 0 0 10px 0; color: white; }
+        p { font-size: 0.9rem; line-height: 1.4; color: #ccc; }
+        .btn { display: inline-block; margin-top: 15px; padding: 12px 25px; background: var(--gold); color: black; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 0.8rem; }
+        .waiting-icon { width: 50px; height: 50px; border: 3px solid #333; border-top: 3px solid var(--gold); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </script>
+</head>
+<body>
+
+    <div id="status-bar">GPS: <span id="gps-stat">Inizializzazione...</span></div>
+
+    <div class="main-container" id="loading-screen">
+        <h1>UNFILTERED ROMA</h1>
+        <div class="logo-sub">Street-by-Street Experience</div>
+        <div class="waiting-icon"></div>
+        <p id="msg">Avvicinati a un monumento per sbloccare il contenuto UHD.</p>
+    </div>
+
+    <div id="card">
+        <h2 id="m-name">Monumento</h2>
+        <p id="m-desc">Descrizione...</p>
+        <a id="m-link" href="#" class="btn">GUARDA VIDEO UHD</a>
+    </div>
+
+    <script>
+        // Database Monumenti (Coordinate Reali)
+        const monumenti = [
+            { n: "Colosseo", lat: 41.8902, lon: 12.4922, d: "L'Anfiteatro Flavio ripreso in 4K. Scopri i dettagli dell'architettura imperiale.", v: "https://youtu.be/..." },
+            { n: "Pantheon", lat: 41.8986, lon: 12.4769, d: "Il tempio di tutti gli dei. Guarda la luce zenitale catturata dalla GH5.", v: "https://youtu.be/..." },
+            { n: "Trastevere", lat: 41.8894, lon: 12.4704, d: "Piazza Santa Maria in Trastevere. L'essenza di Roma senza filtri.", v: "https://youtu.be/..." }
+        ];
+
+        function haversine(lat1, lon1, lat2, lon2) {
+            const R = 6371; // km
+            const dLat = (lat2-lat1) * Math.PI/180;
+            const dLon = (lon2-lon1) * Math.PI/180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(pos => {
+                const uLat = pos.coords.latitude;
+                const uLon = pos.coords.longitude;
+                document.getElementById('gps-stat').innerText = `Segnale Ottimale (${uLat.toFixed(3)})`;
+                
+                let trovato = false;
+                monumenti.forEach(m => {
+                    const dist = haversine(uLat, uLon, m.lat, m.lon);
+                    if (dist < 0.1) { // Raggio 100 metri
+                        document.getElementById('loading-screen').style.display = 'none';
+                        document.getElementById('card').style.display = 'block';
+                        document.getElementById('m-name').innerText = m.n;
+                        document.getElementById('m-desc').innerText = m.d;
+                        document.getElementById('m-link').href = m.v;
+                        trovato = true;
+                    }
+                });
+
+                if (!trovato) {
+                    document.getElementById('loading-screen').style.display = 'block';
+                    document.getElementById('card').style.display = 'none';
+                }
+
+            }, err => {
+                document.getElementById('gps-stat').innerText = "Errore: Attiva i permessi GPS";
+            }, { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 });
+        } else {
+            alert("Browser non supportato");
+        }
+    </script>
+</body>
+</html>
